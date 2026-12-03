@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phoenix Serve</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ea580c' d='M32 4c4 10 14 14 14 28a14 14 0 0 1-28 0c0-7 4-11 6-16 2 5 4 7 6 8-1-8 0-14 2-20z'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ember:#ea580c;--ember2:#f59e0b;--ink:#1c1917;--ink2:#292524;--mut:#78716c;--line:#e7e5e4;--bg:#fafaf9;--card:#fff;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--blue:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--ember);text-decoration:none;cursor:pointer}
+a:hover{text-decoration:underline}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 12px}
+.app{display:flex;min-height:100vh}
+.side{width:210px;background:var(--ink);color:#e7e5e4;flex-shrink:0;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 16px;font-weight:700;font-size:17px;color:#fff;letter-spacing:.2px}
+.brand svg{width:30px;height:30px}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 18px;color:#d6d3d1;border-left:3px solid transparent}
+.nav a:hover{background:var(--ink2);text-decoration:none;color:#fff}
+.nav a.on{background:var(--ink2);color:#fff;border-left-color:var(--ember)}
+.nav svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2}
+.side .foot{margin-top:auto;padding:14px 18px;font-size:12px;color:#a8a29e;border-top:1px solid #333}
+.main{flex:1;padding:28px 32px 60px;min-width:0}
+.sub{color:var(--mut);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.stat{display:flex;justify-content:space-between;gap:12px}
+.stat .lbl{color:var(--mut);font-size:13px}
+.stat .big{font-size:30px;font-weight:700;margin-top:2px}
+.stat .big a{color:var(--ink)}
+.stat table td{padding:1px 0 1px 10px;font-size:13px}
+.stat table td:first-child{text-align:right;font-weight:600}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.bar .grow{flex:1}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #d6d3d1;border-radius:7px;background:#fff;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #fdba74;border-color:var(--ember)}
+.bar input,.bar select{width:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:7px;border:1px solid #d6d3d1;background:#fff;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f5f5f4}
+.btn.pri{background:var(--ember);border-color:var(--ember);color:#fff}
+.btn.pri:hover{background:#c2410c}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.danger{color:var(--bad)}
+table.list{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table.list th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut);background:#f5f5f4;padding:9px 12px;border-bottom:1px solid var(--line)}
+table.list td{padding:10px 12px;border-bottom:1px solid #f0efee;vertical-align:top}
+table.list tr.click:hover td{background:#fff7ed;cursor:pointer}
+table.list td.r,table.list th.r{text-align:right}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#f5f5f4;color:#57534e}
+.b-Open,.b-Sent{background:#dbeafe;color:#1d4ed8}.b-In.Progress{background:#fef3c7;color:#92400e}
+.b-Served,.b-Paid{background:#dcfce7;color:#15803d}.b-Non-Service,.b-Cancelled{background:#fee2e2;color:#b91c1c}
+.b-Requested{background:#f3e8ff;color:#7e22ce}.b-On.Hold,.b-Draft{background:#e7e5e4;color:#44403c}
+.rush{color:var(--bad);font-weight:700;font-size:11px;margin-left:6px}
+.mut{color:var(--mut)}.small{font-size:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs a{padding:8px 14px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--ink);border-bottom-color:var(--ember);font-weight:600}
+.tabs a:hover{text-decoration:none;color:var(--ink)}
+.overlay{position:fixed;inset:0;background:rgba(28,25,23,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:760px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal .hd{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal .hd h2{margin:0}
+.modal .bd{padding:18px 20px}
+.modal .ft{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--mut)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.form .full{grid-column:1/-1}
+.form label{display:block;font-size:12px;font-weight:600;color:#57534e;margin-bottom:4px}
+.check{display:flex;align-items:center;gap:8px}.check input{width:auto}
+.section{margin-top:22px}
+.section h3{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
+.att{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:8px;z-index:99;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#7c2d12,#1c1917 60%)}
+.login .box{background:#fff;border-radius:14px;padding:30px;width:100%;max-width:380px}
+.login .brand{color:var(--ink);padding:0 0 14px;font-size:22px}
+.login .row{margin-bottom:12px}
+.empty{padding:40px;text-align:center;color:var(--mut);background:#fff;border:1px dashed #d6d3d1;border-radius:10px}
+.demo-flag{background:#fef3c7;color:#92400e;padding:6px 12px;border-radius:7px;font-size:12px;font-weight:600;display:inline-block;margin-bottom:14px}
+.menu-btn{display:none}
+@media (max-width:820px){
+ .side{position:fixed;left:-220px;z-index:40;transition:left .2s}.side.open{left:0}
+ .main{padding:18px 14px 60px}.menu-btn{display:inline-flex;margin-bottom:12px}
+ .form{grid-template-columns:1fr}.hide-sm{display:none}
+}
+@media print{.side,.bar,.menu-btn{display:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ============ CONFIG — your Supabase project ============ */
+const SUPABASE_URL = "https://ahoskmzlqirfhmqjgajp.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFob3NrbXpscWlyZmhtcWpnYWpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDY5MDA1NTcsImV4cCI6MjA2MjQ3NjU1N30.7NAK0VTHjuzRSZhLMPZwGEH4w8pPFu7UqbQe2EDReDo";
+/* ======================================================== */
+
+const LOGO = `<svg viewBox="0 0 64 64"><defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ea580c"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs><path fill="url(#fl)" d="M32 3c5 11 16 16 16 31a16 16 0 0 1-32 0c0-8 5-13 7-19 2 6 5 8 7 9-1-9 0-15 2-21z"/><path fill="#fff7ed" opacity=".85" d="M32 30c3 5 7 7 7 13a7 7 0 0 1-14 0c0-4 2-6 3-9 1 3 3 4 4 4-1-3-1-5 0-8z"/></svg>`;
+const IC = {
+ overview:'<svg viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.3 19a9 9 0 1 1 17.4 0"/></svg>',
+ jobs:'<svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>',
+ cases:'<svg viewBox="0 0 24 24"><path d="M14 13l-8 8"/><path d="M9.5 4.5l10 10"/><path d="M12.5 1.5l10 10-3 3-10-10z"/><path d="M3 21h8"/></svg>',
+ companies:'<svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg>',
+ invoices:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8M12 6v2m0 8v2"/></svg>',
+ pay:'<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+ account:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.8a7 7 0 0 1 11.6 0"/></svg>'
+};
+const JOB_STATUSES = ['Requested','Open','In Progress','Served','Non-Service','On Hold','Cancelled'];
+const ACTIVE = s => !['Served','Non-Service','Cancelled'].includes(s);
+const SERVED_OUTCOMES = ['Personal service','Substitute service','Corporate / agent service','Posted (conspicuous)'];
+const OUTCOMES = [...SERVED_OUTCOMES,'No answer','Bad address','Moved / vacant','Refused / evading','Left card','Other'];
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays = (s,n) => { const d = new Date(s+'T12:00'); d.setDate(d.getDate()+n); return ymd(d); };
+const localDay = ts => ts ? (ts.length===10 ? ts : ymd(new Date(ts))) : '';
+const fmtDate = s => s ? new Date((s.length===10?s+'T12:00':s)).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '—';
+const money = n => (Number(n)||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const num = n => (Number(n)||0).toLocaleString('en-US');
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id'+Math.random().toString(36).slice(2));
+const inR = (d,a,b) => d && d >= a && d <= b;
+const lineAmt = l => l.amount != null && l.rate == null ? Number(l.amount)||0 : (Number(l.qty)||1)*(Number(l.rate)||0);
+const invTotal = inv => (inv.lines||[]).reduce((s,l)=>s+lineAmt(l),0);
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+function formData(sel){ const o={}; document.querySelectorAll(sel+' [name]').forEach(el=>{ o[el.name] = el.type==='checkbox' ? el.checked : (el.value.trim()===''?null:el.value.trim()); }); return o; }
+const opt = (v,label,cur) => `<option value="${h(v)}" ${cur!==undefined&&String(v)===String(cur??'')?'selected':''}>${h(label)}</option>`;
+const badge = s => `<span class="badge b-${h(String(s).replace(/ /g,'.'))}">${h(s)}</span>`;
+
+/* ---------- demo data ---------- */
+function seedDemo(){
+ const T = ymd(new Date()); const d = n => addDays(T,n);
+ const clients=[
+  {id:'c1',name:'Brennan & Holt Law Group',type:'Law firm',phone:'(414) 555-0101',email:'intake@brennanholt.example',address:'111 E Wisconsin Ave, Milwaukee, WI',default_fee:75,terms:30,contacts:[],notes:''},
+  {id:'c2',name:'Lakeshore Property Management',type:'Property manager',phone:'(414) 555-0144',email:'ap@lakeshorepm.example',address:'2200 N Prospect Ave, Milwaukee, WI',default_fee:60,terms:15,contacts:[],notes:''},
+  {id:'c3',name:'Midwest Collections LLC',type:'Collections',phone:'(262) 555-0190',email:'legal@mwcollect.example',address:'500 W Main St, Waukesha, WI',default_fee:65,terms:30,contacts:[],notes:''}];
+ const servers=[
+  {id:'s1',name:'Dana Ruiz',phone:'(414) 555-0201',email:'dana@example.com',area:'Milwaukee County',license:'',pay_rate:35,active:true},
+  {id:'s2',name:'Marcus Bell',phone:'(414) 555-0202',email:'marcus@example.com',area:'Waukesha County',license:'',pay_rate:35,active:true},
+  {id:'s3',name:'Priya Shah',phone:'(262) 555-0203',email:'priya@example.com',area:'Racine / Kenosha',license:'',pay_rate:40,active:true}];
+ const names=['Jordan Miller','Ashley Thompson','Kevin Nguyen','Tasha Williams','Robert Kowalski','Maria Gonzalez','Derek Johnson','Linda Schultz','Acme Roofing Inc.','Chris Patel','Brianna Lee','Tom Anderson','Shawn Davis','Northside Auto LLC','Emily Carter','Victor Ramos','Hannah Novak','Isaiah Brooks','Grace Kim','Paul Becker','Monica Reyes','Frank Wilson'];
+ const streets=['2417 N 52nd St','830 S 1st St','4511 W Burleigh St','1290 E Brady St','7720 W Oklahoma Ave','315 N Grand Ave','9001 W Capitol Dr','1640 S Layton Blvd'];
+ const docs=[['Summons','Complaint'],['Eviction Notice'],['Subpoena'],['Small Claims Summons'],['Petition','Notice of Hearing']];
+ const jobs=[],attempts=[]; let seq=101;
+ names.forEach((nm,i)=>{
+  const c=clients[i%3], s=servers[i%3], ageDays = -Math.floor(i*2.4)-1;
+  const rec=d(ageDays); let status='Open', served=null;
+  if(i>=4 && i%7!==3) { status='Served'; served=d(ageDays+2+(i%3)); }
+  else if(i%7===3) status='In Progress';
+  if(i===18) status='Non-Service';
+  const j={id:'j'+i,number:'26-'+(seq++),status,client_id:c.id,ref_number:'REF-'+(4000+i),case_number:(i%5===0?'2026CV00'+(310+i):'2026SC00'+(820+(i%4))),court:i%5===0?'Milwaukee County Circuit Court':'Milwaukee County Small Claims',county:'Milwaukee',state:'WI',plaintiff:c.name,defendant:nm,documents:docs[i%5],court_date:d(ageDays+21),recipient_name:nm,recipient_type:/Inc|LLC/.test(nm)?'Business':'Individual',addresses:[streets[i%8]+', Milwaukee, WI'],recipient_info:'',server_id:s.id,received_date:rec,due_date:d(ageDays+(i<4?3:10)),served_date:served,rush:i%6===0,fee:c.default_fee+(i%6===0?40:0),server_pay:s.pay_rate,server_paid:i>9&&status==='Served',server_paid_date:i>9&&status==='Served'?served:null,invoice_id:null,notes:'',instructions:i%4===0?'Gated community — call before arriving.':'',client_notes:'',created_at:new Date(rec+'T10:00').toISOString()};
+  jobs.push(j);
+  const n = status==='Served' ? 1+(i%3) : (status==='Open'?0:2);
+  for(let k=0;k<n;k++){
+   const last = status==='Served' && k===n-1;
+   attempts.push({id:'a'+i+'_'+k,job_id:j.id,server_id:s.id,attempt_date:last?served:d(ageDays+1+k),attempt_time:['08:15','12:40','18:05'][k%3],address:j.addresses[0],outcome:last?(i%2?'Personal service':'Substitute service'):(k%2?'Left card':'No answer'),served_to:last?(i%2?nm:'Adult resident'):'',relationship:last&&!(i%2)?'Spouse':'',sex:'',age:'',race:'',height:'',weight:'',hair:'',lat:null,lng:null,photos:[],notes:last?'':'No vehicles in driveway.',created_at:new Date().toISOString()});
+  }
+ });
+ const inv1={id:'i1',number:'INV-1001',client_id:'c1',invoice_date:d(-40),due_date:d(-10),status:'Paid',lines:[],note:'',sent_date:d(-40),paid_date:d(-20),created_at:new Date().toISOString()};
+ const inv2={id:'i2',number:'INV-1002',client_id:'c2',invoice_date:d(-12),due_date:d(3),status:'Sent',lines:[],note:'',sent_date:d(-12),paid_date:null,created_at:new Date().toISOString()};
+ [[inv1,'c1'],[inv2,'c2']].forEach(([inv,cid])=>{ jobs.filter(j=>j.client_id===cid&&j.status==='Served').slice(0,3).forEach(j=>{ j.invoice_id=inv.id; inv.lines.push({description:`Service of process — ${j.recipient_name} (Job ${j.number})`,qty:1,rate:j.fee,job_id:j.id}); }); });
+ return {clients,servers,jobs,attempts,invoices:[inv1,inv2],job_files:[],filings:[],
+  company:[{id:1,name:'Phoenix Serve (Demo Co.)',address:'123 Main St, Milwaukee, WI',phone:'(414) 555-0100',email:'office@example.com',state:'WI',county:'Milwaukee',terms:30,inv_prefix:'INV-',pay_instructions:'Pay by check or ACH.'}],
+  profiles:[{id:'me',email:'you@example.com',full_name:'Demo Owner',role:'owner'}], _seq:{job:seq,inv:1003}};
+}
+
+/* ---------- data layer (demo or Supabase) ---------- */
+let sb=null, demo=null;
+const DB = {
+ mode:'demo',
+ async list(t){
+  if(this.mode==='demo') return JSON.parse(JSON.stringify(demo[t]||[]));
+  const {data,error} = await sb.from(t).select('*'); if(error) throw error; return data||[];
+ },
+ async insert(t,row){
+  if(this.mode==='demo'){
+   row={id:uid(),created_at:new Date().toISOString(),...row};
+   if(t==='jobs'){ row.number=row.number||('26-'+demo._seq.job++); row.status=row.status||'Open'; row.documents=row.documents||[]; row.addresses=row.addresses||[]; }
+   if(t==='invoices'){ row.number=row.number||('INV-'+demo._seq.inv++); row.status=row.status||'Draft'; }
+   demo[t].push(row);
+   if(t==='attempts'){ const j=demo.jobs.find(x=>x.id===row.job_id); if(j){ if(SERVED_OUTCOMES.includes(row.outcome)){j.status='Served';j.served_date=row.attempt_date;} else if(j.status==='Open') j.status='In Progress'; } }
+   return row;
+  }
+  const {data,error} = await sb.from(t).insert(row).select().single(); if(error) throw error; return data;
+ },
+ async update(t,id,patch){
+  if(this.mode==='demo'){ const r=demo[t].find(x=>x.id==id); Object.assign(r,patch); return r; }
+  const {data,error} = await sb.from(t).update(patch).eq('id',id).select().single(); if(error) throw error; return data;
+ },
+ async remove(t,id){
+  if(this.mode==='demo'){ demo[t]=demo[t].filter(x=>x.id!=id); return; }
+  const {error} = await sb.from(t).delete().eq('id',id); if(error) throw error;
+ }
+};
+
+/* ---------- state ---------- */
+const S = {user:null,profile:null,jobs:[],attempts:[],clients:[],servers:[],invoices:[],company:{},profiles:[],files:[],filter:{q:'',status:'active',client:''},invTab:'all',payTab:'unpaid'};
+const isStaff = () => ['owner','staff'].includes(S.profile?.role);
+const cName = id => S.clients.find(c=>c.id===id)?.name || '—';
+const sName = id => S.servers.find(s=>s.id===id)?.name || '—';
+
+async function loadAll(){
+ const safe = async t => { try { return await DB.list(t); } catch(e){ console.warn(t,e.message); return []; } };
+ const [jobs,attempts,clients,servers,invoices,company,profiles,files] = await Promise.all(['jobs','attempts','clients','servers','invoices','company','profiles','job_files'].map(safe));
+ Object.assign(S,{jobs,attempts,clients,servers,invoices,company:company[0]||{},profiles,files});
+ S.jobs.sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+}
+
+/* ---------- boot / auth ---------- */
+async function boot(){
+ if(window.supabase && SUPABASE_URL){
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  try { const {data} = await sb.auth.getSession(); if(data.session){ return enterLive(data.session.user); } } catch(e){ console.warn(e); }
+ }
+ renderLogin();
+}
+function renderLogin(msg=''){
+ $('#root').innerHTML = `<div class="login"><div class="box">
+  <div class="brand">${LOGO}<span>Phoenix Serve</span></div>
+  <p class="mut" style="margin-top:0">Process-serving management</p>
+  ${msg?`<p style="color:var(--bad)">${h(msg)}</p>`:''}
+  <div id="lf"><div class="row"><input name="email" type="email" placeholder="Email" autocomplete="username"></div>
+  <div class="row"><input name="password" type="password" placeholder="Password" autocomplete="current-password"></div>
+  <div class="row" id="nm" style="display:none"><input name="full_name" placeholder="Your full name"></div></div>
+  <button class="btn pri" style="width:100%;justify-content:center" onclick="App.signIn()">Sign in</button>
+  <p class="small" style="text-align:center;margin:12px 0 4px"><a onclick="App.signUp()">Create an account</a> · <a onclick="App.reset()">Forgot password</a></p>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+  <button class="btn" style="width:100%;justify-content:center" onclick="App.demo()">Try the demo (sample data)</button>
+  ${sb?'':'<p class="small mut" style="margin-top:10px">Supabase library didn’t load — demo mode only.</p>'}
+ </div></div>`;
+}
+async function enterLive(user){
+ DB.mode='live'; S.user=user;
+ let {data:prof} = await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(prof && prof.role==='pending'){
+  const r = await sb.rpc('claim_owner'); // first account becomes owner (needs supabase/phoenix_setup.sql)
+  if(r.data===true){ prof.role='owner'; toast('You are the owner of this Phoenix Serve account.'); }
+ }
+ S.profile = prof || {role:'pending',email:user.email};
+ if(S.profile.role==='pending'){
+  $('#root').innerHTML = `<div class="login"><div class="box"><div class="brand">${LOGO}<span>Phoenix Serve</span></div>
+   <h2>Waiting for approval</h2><p>Your account (${h(user.email)}) was created. The account owner needs to give you a role (staff, server or client) under <b>My Account → Users</b>.</p>
+   <button class="btn" onclick="App.signOut()">Sign out</button></div></div>`; return;
+ }
+ await loadAll(); route();
+}
+
+/* ---------- layout + routing ---------- */
+const NAV = [
+ ['overview','Overview',['owner','staff']],['jobs','Jobs',['owner','staff','server','client']],['cases','Court Cases',['owner','staff']],
+ ['companies','Companies',['owner','staff']],['invoices','Invoices',['owner','staff']],['pay','Server Pay',['owner','staff']],['account','My Account',['owner','staff','server','client']]];
+function route(){
+ const allowed = NAV.filter(n=>n[2].includes(S.profile.role)).map(n=>n[0]);
+ let page = (location.hash.slice(1)||allowed[0]); if(!allowed.includes(page)) page=allowed[0];
+ $('#root').innerHTML = `<div class="app"><aside class="side" id="side">
+  <div class="brand">${LOGO}<span>Phoenix Serve</span></div>
+  <nav class="nav">${NAV.filter(n=>allowed.includes(n[0])).map(n=>`<a href="#${n[0]}" class="${n[0]===page?'on':''}">${IC[n[0]]}<span>${n[1]}</span></a>`).join('')}</nav>
+  <div class="foot">${h(S.profile.full_name||S.profile.email||'')}<br>${h(S.profile.role)} · <a onclick="App.signOut()">Log out</a></div>
+ </aside><main class="main"><button class="btn menu-btn" onclick="$('#side').classList.toggle('open')">☰ Menu</button>
+ ${DB.mode==='demo'?'<div class="demo-flag">Demo mode — sample data, nothing is saved</div>':''}
+ <div id="page"></div></main></div>`;
+ ({overview:pOverview,jobs:pJobs,cases:pCases,companies:pCompanies,invoices:pInvoices,pay:pPay,account:pAccount})[page]();
+}
+window.addEventListener('hashchange',()=>{ if(S.profile) route(); });
+async function refresh(){ await loadAll(); route(); }
+async function act(fn,ok){ try{ await fn(); if(ok) toast(ok); await refresh(); return true; } catch(e){ alert('Error: '+(e.message||e)); return false; } }
+
+/* ---------- Overview ---------- */
+function ranges(){
+ const T=ymd(new Date()), d=new Date(), y=d.getFullYear(), m=d.getMonth();
+ const ms=ymd(new Date(y,m,1)), me=ymd(new Date(y,m+1,0)), lms=ymd(new Date(y,m-1,1)), lme=ymd(new Date(y,m,0));
+ const dow=d.getDay(), weekEnd=addDays(T,(7-dow)%7);
+ return {T,Y:addDays(T,-1),Tm:addDays(T,1),ms,me,lms,lme,ys:`${y}-01-01`,ye:`${y}-12-31`,lys:`${y-1}-01-01`,lye:`${y-1}-12-31`,weekEnd,nws:addDays(weekEnd,1),nwe:addDays(weekEnd,7)};
+}
+function statCard(label,big,rows,extra=''){
+ return `<div class="card stat"><div><div class="lbl">${label}</div><div class="big">${big}</div>${extra}</div>
+  <table>${rows.map(r=>`<tr><td>${r[0]}</td><td class="mut">${r[1]}</td></tr>`).join('')}</table></div>`;
+}
+function pOverview(){
+ const R=ranges(), cnt=(arr,f,a,b)=>arr.filter(x=>inR(f(x),a,b)).length;
+ const jc=j=>localDay(j.created_at), ad=a=>a.attempt_date, sd=j=>j.status==='Served'?j.served_date:null;
+ const go = (label,n,href) => `<a href="${href}">${n}</a>`;
+ const P=[['Yesterday',R.Y,R.Y],['This Month',R.ms,R.me],['Last Month',R.lms,R.lme],['This Year',R.ys,R.ye],['Last Year',R.lys,R.lye]];
+ const active=S.jobs.filter(j=>ACTIVE(j.status));
+ const apj=(a,b)=>{ const at=S.attempts.filter(x=>inR(x.attempt_date,a,b)); const js=new Set(at.map(x=>x.job_id)).size; return js?(at.length/js).toFixed(2):'N/A'; };
+ const sent=S.invoices.filter(i=>i.status!=='Draft');
+ const iss=(a,b)=>sent.filter(i=>inR(i.invoice_date,a,b)), paid=(a,b)=>S.invoices.filter(i=>i.status==='Paid'&&inR(i.paid_date,a,b));
+ const sum=arr=>arr.reduce((s,i)=>s+invTotal(i),0);
+ const open=S.invoices.filter(i=>i.status==='Sent'), age={c:0,30:0,60:0,90:0,120:0};
+ open.forEach(i=>{ const days=Math.floor((new Date(R.T)-new Date(i.invoice_date))/864e5); const k=days>=120?120:days>=90?90:days>=60?60:days>=30?30:'c'; age[k]+=invTotal(i); });
+ const dash=v=>v?money(v):'—';
+ $('#page').innerHTML = `<h1>Overview</h1><p class="sub">${new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</p>
+ <div class="grid">
+  ${statCard('Jobs Created',go('',cnt(S.jobs,jc,R.T,R.T),'#jobs'),P.map(p=>[num(cnt(S.jobs,jc,p[1],p[2])),p[0]]))}
+  ${statCard('Jobs Due',`<a href="#jobs">${active.filter(j=>j.due_date&&j.due_date<=R.T).length}</a>`,[[active.filter(j=>j.due_date===R.Tm).length,'Tomorrow'],[active.filter(j=>inR(j.due_date,R.T,R.weekEnd)).length,'This Week'],[active.filter(j=>inR(j.due_date,R.nws,R.nwe)).length,'Next Week']],`<div class="mut small">${active.length} active jobs</div>`)}
+  ${statCard('Attempts',cnt(S.attempts,ad,R.T,R.T),P.map(p=>[num(cnt(S.attempts,ad,p[1],p[2])),p[0]]))}
+  ${statCard('Served',cnt(S.jobs,sd,R.T,R.T),P.map(p=>[num(cnt(S.jobs,sd,p[1],p[2])),p[0]]))}
+  ${statCard('Attempts per Job',apj(R.ms,R.me),[[apj(R.lms,R.lme),'Last Month'],[apj(R.ys,R.ye),'This Year'],[apj(R.lys,R.lye),'Last Year']])}
+  ${statCard('Issued',`<a href="#invoices">${money(sum(iss(R.T,R.T)))}</a>`,P.map(p=>[money(sum(iss(p[1],p[2]))),p[0]]),`<div class="mut small">${iss(R.T,R.T).length} invoices</div>`)}
+  ${statCard('Paid',`<a href="#invoices">${money(sum(paid(R.T,R.T)))}</a>`,P.map(p=>[money(sum(paid(p[1],p[2]))),p[0]]),`<div class="mut small">${paid(R.T,R.T).length} invoices</div>`)}
+  ${statCard('Total Balance',`<a href="#invoices">${money(sum(open))}</a>`,[[dash(age.c),'Current'],[dash(age[30]),'30+'],[dash(age[60]),'60+'],[dash(age[90]),'90+'],[dash(age[120]),'120+']])}
+  ${statCard('Server Pay Owed',`<a href="#pay">${money(S.jobs.filter(j=>j.status==='Served'&&!j.server_paid).reduce((s,j)=>s+(+j.server_pay||0),0))}</a>`,[[S.jobs.filter(j=>j.status==='Served'&&!j.server_paid).length,'Jobs unpaid'],[S.servers.filter(s=>s.active).length,'Active servers']])}
+ </div>`;
+}
+
+/* ---------- Jobs ---------- */
+function pJobs(){
+ const f=S.filter, q=(f.q||'').toLowerCase();
+ let list=S.jobs.filter(j=> (f.status==='all'||(f.status==='active'?ACTIVE(j.status):j.status===f.status)) && (!f.client||j.client_id===f.client) &&
+  (!q || [j.number,j.recipient_name,j.case_number,j.ref_number,(j.addresses||[]).join(' '),cName(j.client_id)].join(' ').toLowerCase().includes(q)));
+ const ac=id=>S.attempts.filter(a=>a.job_id===id).length, T=ymd(new Date());
+ $('#page').innerHTML = `<h1>Jobs</h1><p class="sub">${list.length} shown · ${S.jobs.filter(j=>ACTIVE(j.status)).length} active</p>
+ <div class="bar"><input id="q" placeholder="Search name, job #, case #, address…" value="${h(f.q)}" style="min-width:260px">
+  <select id="fs">${opt('active','Active jobs',f.status)}${opt('all','All jobs',f.status)}${JOB_STATUSES.map(s=>opt(s,s,f.status)).join('')}</select>
+  ${isStaff()?`<select id="fc">${opt('','All companies',f.client)}${S.clients.map(c=>opt(c.id,c.name,f.client)).join('')}</select>`:''}
+  <span class="grow"></span>${S.profile.role!=='server'?`<button class="btn pri" onclick="App.editJob()">+ New Job</button>`:''}</div>
+ ${list.length?`<table class="list"><thead><tr><th>Job</th><th>Recipient</th><th class="hide-sm">Company</th><th class="hide-sm">Server</th><th>Status</th><th>Due</th><th class="r hide-sm">Att.</th>${isStaff()?'<th class="r hide-sm">Fee</th>':''}</tr></thead><tbody>
+  ${list.map(j=>`<tr class="click" onclick="App.openJob('${j.id}')"><td><b>${h(j.number||'—')}</b>${j.rush?'<span class="rush">RUSH</span>':''}<div class="small mut">${h(j.case_number||'')}</div></td>
+   <td>${h(j.recipient_name)}<div class="small mut">${h((j.addresses||[])[0]||'')}</div></td><td class="hide-sm">${h(cName(j.client_id))}</td><td class="hide-sm">${h(sName(j.server_id))}</td>
+   <td>${badge(j.status)}</td><td style="${ACTIVE(j.status)&&j.due_date&&j.due_date<T?'color:var(--bad);font-weight:600':''}">${fmtDate(j.due_date)}</td><td class="r hide-sm">${ac(j.id)}</td>${isStaff()?`<td class="r hide-sm">${j.fee!=null?money(j.fee):'—'}</td>`:''}</tr>`).join('')}
+ </tbody></table>`:'<div class="empty">No jobs match. Click “New Job” to add one.</div>'}`;
+ $('#q').oninput=e=>{S.filter.q=e.target.value; clearTimeout(window._qt); window._qt=setTimeout(()=>{pJobs(); const el=$('#q'); el.focus(); el.setSelectionRange(el.value.length,el.value.length);},250);};
+ $('#fs').onchange=e=>{S.filter.status=e.target.value;pJobs();};
+ if($('#fc')) $('#fc').onchange=e=>{S.filter.client=e.target.value;pJobs();};
+}
+
+function modal(title,body,foot){
+ closeModal(); const o=document.createElement('div'); o.className='overlay'; o.id='ov';
+ o.innerHTML=`<div class="modal"><div class="hd"><h2>${title}</h2><button class="x" onclick="App.close()">×</button></div><div class="bd">${body}</div>${foot?`<div class="ft">${foot}</div>`:''}</div>`;
+ o.addEventListener('mousedown',e=>{ if(e.target===o) closeModal(); }); document.body.appendChild(o);
+}
+function closeModal(){ $('#ov')?.remove(); }
+
+function editJob(id){
+ const j = id ? S.jobs.find(x=>x.id===id) : {status:'Open',received_date:ymd(new Date()),due_date:addDays(ymd(new Date()),10),recipient_type:'Individual',state:S.company.state||'',county:S.company.county||''};
+ const staff=isStaff(), client=S.profile.role==='client';
+ modal(id?`Edit Job ${h(j.number)}`:(client?'Request Service':'New Job'),`<div class="form" id="jf">
+  ${staff?`<div><label>Company (client)</label><select name="client_id">${opt('','— Select —',j.client_id)}${S.clients.map(c=>opt(c.id,c.name,j.client_id)).join('')}</select></div>
+  <div><label>Status</label><select name="status">${JOB_STATUSES.map(s=>opt(s,s,j.status)).join('')}</select></div>`:''}
+  <div><label>Recipient name *</label><input name="recipient_name" value="${h(j.recipient_name)}"></div>
+  <div><label>Recipient type</label><select name="recipient_type">${['Individual','Business','Registered agent','Government'].map(s=>opt(s,s,j.recipient_type)).join('')}</select></div>
+  <div class="full"><label>Service address(es) — one per line</label><textarea name="addresses">${h((j.addresses||[]).join('\n'))}</textarea></div>
+  <div class="full"><label>Recipient description / info</label><input name="recipient_info" value="${h(j.recipient_info)}" placeholder="Age, appearance, vehicle, work hours…"></div>
+  <div><label>Case number</label><input name="case_number" value="${h(j.case_number)}"></div>
+  <div><label>Client reference #</label><input name="ref_number" value="${h(j.ref_number)}"></div>
+  <div><label>Court</label><input name="court" value="${h(j.court)}"></div>
+  <div><label>County / State</label><div style="display:flex;gap:6px"><input name="county" value="${h(j.county)}" placeholder="County"><input name="state" value="${h(j.state)}" placeholder="ST" style="max-width:70px"></div></div>
+  <div><label>Plaintiff / Petitioner</label><input name="plaintiff" value="${h(j.plaintiff)}"></div>
+  <div><label>Defendant / Respondent</label><input name="defendant" value="${h(j.defendant)}"></div>
+  <div class="full"><label>Documents to serve (comma separated)</label><input name="documents" value="${h((j.documents||[]).join(', '))}" placeholder="Summons, Complaint"></div>
+  <div><label>Court date</label><input type="date" name="court_date" value="${h(j.court_date)}"></div>
+  <div><label>Due date</label><input type="date" name="due_date" value="${h(j.due_date)}"></div>
+  ${staff?`<div><label>Received</label><input type="date" name="received_date" value="${h(j.received_date)}"></div>
+  <div><label>Assigned server</label><select name="server_id">${opt('','— Unassigned —',j.server_id)}${S.servers.filter(s=>s.active||s.id===j.server_id).map(s=>opt(s.id,s.name,j.server_id)).join('')}</select></div>
+  <div><label>Client fee ($)</label><input type="number" step="0.01" name="fee" value="${h(j.fee)}"></div>
+  <div><label>Server pay ($)</label><input type="number" step="0.01" name="server_pay" value="${h(j.server_pay)}"></div>`:''}
+  <div class="check full"><input type="checkbox" name="rush" id="rush" ${j.rush?'checked':''}><label for="rush" style="margin:0">Rush</label></div>
+  <div class="full"><label>Special instructions for server</label><textarea name="instructions">${h(j.instructions)}</textarea></div>
+  ${staff?`<div class="full"><label>Internal notes</label><textarea name="notes">${h(j.notes)}</textarea></div>`:''}
+ </div>`,`${id&&staff?`<button class="btn danger" onclick="App.delJob('${id}')">Delete</button><span style="flex:1"></span>`:''}<button class="btn" onclick="App.close()">Cancel</button><button class="btn pri" onclick="App.saveJob('${id||''}')">Save</button>`);
+ if(staff){ const cs=document.querySelector('#jf [name=client_id]'), fee=document.querySelector('#jf [name=fee]'), sv=document.querySelector('#jf [name=server_id]'), sp=document.querySelector('#jf [name=server_pay]');
+  cs.onchange=()=>{ const c=S.clients.find(x=>x.id===cs.value); if(c&&!fee.value&&c.default_fee!=null) fee.value=c.default_fee; if(c&&!document.querySelector('#jf [name=plaintiff]').value) document.querySelector('#jf [name=plaintiff]').value=''; };
+  sv.onchange=()=>{ const s=S.servers.find(x=>x.id===sv.value); if(s&&!sp.value&&s.pay_rate!=null) sp.value=s.pay_rate; }; }
+}
+async function saveJob(id){
+ const d=formData('#jf'); if(!d.recipient_name) return alert('Recipient name is required.');
+ d.addresses=(d.addresses||'').split('\n').map(s=>s.trim()).filter(Boolean);
+ d.documents=(d.documents||'').split(',').map(s=>s.trim()).filter(Boolean);
+ ['fee','server_pay'].forEach(k=>{ if(k in d) d[k]=d[k]==null?null:Number(d[k]); });
+ if(d.status==='Served' && id){ const j=S.jobs.find(x=>x.id===id); if(!j.served_date) d.served_date=ymd(new Date()); }
+ const ok = await act(()=> id?DB.update('jobs',id,d):DB.insert('jobs',d), id?'Job saved':'Job created');
+ if(ok){ closeModal(); if(id) openJob(id); }
+}
+async function delJob(id){
+ if(!confirm('Delete this job and its attempts? This cannot be undone.')) return;
+ await act(async()=>{ for(const a of S.attempts.filter(a=>a.job_id===id)) await DB.remove('attempts',a.id); for(const f of S.files.filter(f=>f.job_id===id)) await DB.remove('job_files',f.id); await DB.remove('jobs',id); },'Job deleted');
+ closeModal();
+}
+
+function openJob(id){
+ const j=S.jobs.find(x=>x.id===id); if(!j) return;
+ const at=S.attempts.filter(a=>a.job_id===id).sort((a,b)=>(a.attempt_date+a.attempt_time).localeCompare(b.attempt_date+b.attempt_time));
+ const files=S.files.filter(f=>f.job_id===id), staff=isStaff(), canAttempt=staff||S.profile.role==='server';
+ const row=(k,v)=>v?`<div><label>${k}</label><div>${v}</div></div>`:'';
+ modal(`Job ${h(j.number||'')} ${j.rush?'<span class="rush">RUSH</span>':''}`,`
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">${badge(j.status)}<span class="mut small">Received ${fmtDate(j.received_date)} · Due ${fmtDate(j.due_date)}</span></div>
+  <div class="form">
+   ${row('Recipient',`<b>${h(j.recipient_name)}</b> <span class="mut">(${h(j.recipient_type||'')})</span>`)}
+   ${row('Company',h(cName(j.client_id)))}
+   <div class="full"><label>Address(es)</label>${(j.addresses||[]).map(a=>`<div>${h(a)} <a class="small" target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(a)}">map</a></div>`).join('')||'—'}</div>
+   ${row('Case',h([j.case_number,j.court].filter(Boolean).join(' · ')))}
+   ${row('Parties',h([j.plaintiff,j.defendant].filter(Boolean).join(' v. ')))}
+   ${row('Documents',h((j.documents||[]).join(', ')))}
+   ${row('Court date',j.court_date?fmtDate(j.court_date):'')}
+   ${row('Server',h(sName(j.server_id)))}
+   ${staff?row('Fee / Server pay',`${j.fee!=null?money(j.fee):'—'} / ${j.server_pay!=null?money(j.server_pay):'—'}`):''}
+   ${row('Recipient info',h(j.recipient_info))}
+   ${j.instructions?`<div class="full"><label>Instructions</label><div style="background:#fff7ed;padding:8px 10px;border-radius:6px">${h(j.instructions)}</div></div>`:''}
+   ${staff&&j.notes?`<div class="full"><label>Internal notes</label><div>${h(j.notes)}</div></div>`:''}
+  </div>
+  <div class="section"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Attempts (${at.length})</h3>${canAttempt?`<button class="btn sm pri" onclick="App.logAttempt('${id}')">+ Log attempt</button>`:''}</div>
+   ${at.map(a=>`<div class="att"><div style="display:flex;justify-content:space-between"><b>${h(a.outcome)}</b><span class="mut small">${fmtDate(a.attempt_date)} ${h(a.attempt_time?.slice(0,5)||'')} · ${h(sName(a.server_id))}</span></div>
+    <div class="small">${h(a.address||'')}${a.served_to?` — served to <b>${h(a.served_to)}</b>${a.relationship?' ('+h(a.relationship)+')':''}`:''}</div>
+    ${[a.sex,a.age,a.race,a.height,a.weight,a.hair].some(Boolean)?`<div class="small mut">${h([a.sex,a.age&&('age '+a.age),a.race,a.height,a.weight,a.hair&&(a.hair+' hair')].filter(Boolean).join(' · '))}</div>`:''}
+    ${a.lat?`<div class="small"><a target="_blank" href="https://maps.google.com/?q=${a.lat},${a.lng}">GPS ${(+a.lat).toFixed(5)}, ${(+a.lng).toFixed(5)}</a></div>`:''}
+    ${a.notes?`<div class="small mut">${h(a.notes)}</div>`:''}
+    ${staff?`<div style="text-align:right"><a class="small" onclick="App.delAttempt('${a.id}','${id}')">remove</a></div>`:''}</div>`).join('')||'<div class="mut small">No attempts yet.</div>'}
+  </div>
+  <div class="section"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Documents (${files.length})</h3>${S.profile.role!=='server'?`<label class="btn sm">Upload<input type="file" hidden onchange="App.upload('${id}',this)"></label>`:''}</div>
+   ${files.map(f=>`<div class="small" style="padding:4px 0">📄 <a onclick="App.download('${f.id}')">${h(f.name)}</a> <span class="mut">${h(f.kind)}</span></div>`).join('')||'<div class="mut small">No files uploaded.</div>'}
+  </div>`,
+  `${staff&&j.status==='Served'?`<button class="btn" onclick="App.affidavit('${id}')">Affidavit of Service</button>`:''}<span style="flex:1"></span>${staff||(S.profile.role==='client'&&j.status==='Requested')?`<button class="btn" onclick="App.editJob('${id}')">Edit</button>`:''}<button class="btn pri" onclick="App.close()">Done</button>`);
+}
+
+function logAttempt(jobId){
+ const j=S.jobs.find(x=>x.id===jobId), now=new Date();
+ modal('Log Attempt',`<div class="form" id="af">
+  <div><label>Date</label><input type="date" name="attempt_date" value="${ymd(now)}"></div>
+  <div><label>Time</label><input type="time" name="attempt_time" value="${pad(now.getHours())}:${pad(now.getMinutes())}"></div>
+  <div class="full"><label>Address</label><select name="address">${(j.addresses||[]).map(a=>opt(a,a)).join('')}${opt('','Other / not listed')}</select></div>
+  <div class="full"><label>Outcome *</label><select name="outcome" id="oc">${OUTCOMES.map(o=>opt(o,o)).join('')}</select></div>
+  <div id="svd" class="full form" style="padding:0">
+   <div><label>Served to (name)</label><input name="served_to" value="${h(j.recipient_name)}"></div>
+   <div><label>Relationship / title</label><input name="relationship" placeholder="Self, spouse, manager…"></div>
+   <div><label>Sex</label><input name="sex"></div><div><label>Approx. age</label><input name="age"></div>
+   <div><label>Race</label><input name="race"></div><div><label>Height</label><input name="height"></div>
+   <div><label>Weight</label><input name="weight"></div><div><label>Hair</label><input name="hair"></div>
+  </div>
+  <div class="full"><label>Notes</label><textarea name="notes"></textarea></div>
+  <div class="full check"><input type="checkbox" id="gps" checked><label for="gps" style="margin:0">Record GPS location from this device</label></div>
+ </div>`,`<button class="btn" onclick="App.openJob('${jobId}')">Back</button><button class="btn pri" onclick="App.saveAttempt('${jobId}')">Save attempt</button>`);
+ const oc=$('#oc'), svd=$('#svd'); const tog=()=>svd.style.display=SERVED_OUTCOMES.includes(oc.value)?'grid':'none'; oc.onchange=tog; tog();
+}
+function getPos(){ return new Promise(res=>{ if(!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p=>res(p.coords),()=>res(null),{enableHighAccuracy:true,timeout:8000}); }); }
+async function saveAttempt(jobId){
+ const useGps=$('#gps').checked, d=formData('#af'); delete d.undefined;
+ if(!SERVED_OUTCOMES.includes(d.outcome)) ['served_to','relationship','sex','age','race','height','weight','hair'].forEach(k=>d[k]=null);
+ const j=S.jobs.find(x=>x.id===jobId); d.job_id=jobId; d.server_id=S.profile.server_id||j.server_id||null;
+ if(useGps){ const c=await getPos(); if(c){ d.lat=c.latitude; d.lng=c.longitude; d.gps_accuracy_m=c.accuracy; } }
+ if(await act(()=>DB.insert('attempts',d),'Attempt logged')) openJob(jobId);
+}
+async function delAttempt(aid,jobId){ if(!confirm('Remove this attempt?')) return; if(await act(()=>DB.remove('attempts',aid),'Attempt removed')) openJob(jobId); }
+
+async function upload(jobId,input){
+ const file=input.files[0]; if(!file) return;
+ const kind = S.profile.role==='client' ? 'papers' : (prompt('File type: papers, affidavit, or other','papers')||'papers').toLowerCase();
+ await act(async()=>{
+  let path=`${jobId}/${Date.now()}_${file.name}`;
+  if(DB.mode==='live'){ const {error}=await sb.storage.from('job-files').upload(path,file); if(error) throw error; }
+  await DB.insert('job_files',{job_id:jobId,path,name:file.name,kind:['papers','affidavit','other'].includes(kind)?kind:'other'});
+ },'Uploaded');
+ openJob(jobId);
+}
+async function download(fid){
+ const f=S.files.find(x=>x.id===fid); if(DB.mode==='demo') return alert('Files aren’t stored in demo mode.');
+ const {data,error}=await sb.storage.from('job-files').createSignedUrl(f.path,300); if(error) return alert(error.message); window.open(data.signedUrl,'_blank');
+}
+
+function printDoc(title,html){
+ const w=window.open('','_blank'); if(!w) return alert('Allow pop-ups to print.');
+ w.document.write(`<!DOCTYPE html><html><head><title>${h(title)}</title><style>body{font:14px/1.5 Georgia,serif;max-width:760px;margin:40px auto;padding:0 24px;color:#111}h1{font-size:22px;text-align:center;margin:0 0 4px}table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}.r{text-align:right}.sig{margin-top:50px;display:flex;gap:40px}.sig div{flex:1;border-top:1px solid #000;padding-top:4px;font-size:12px}@media print{button{display:none}}</style></head><body>${html}<p style="text-align:center;margin-top:30px"><button onclick="print()">Print / Save as PDF</button></p></body></html>`);
+ w.document.close();
+}
+function affidavit(id){
+ const j=S.jobs.find(x=>x.id===id), C=S.company, a=S.attempts.filter(x=>x.job_id===id).sort((x,y)=>(x.attempt_date+x.attempt_time).localeCompare(y.attempt_date+y.attempt_time));
+ const sv=[...a].reverse().find(x=>SERVED_OUTCOMES.includes(x.outcome)) || {};
+ printDoc('Affidavit '+j.number,`<p style="text-align:center;margin:0">STATE OF ${h((j.state||C.state||'').toUpperCase())}&nbsp;&nbsp;&nbsp; ${h((j.court||'CIRCUIT COURT').toUpperCase())}&nbsp;&nbsp;&nbsp; ${h((j.county||C.county||'').toUpperCase())} COUNTY</p><hr>
+ <table style="border:0"><tr><td style="border:0">${h(j.plaintiff||'')}<br><i>Plaintiff,</i><br><br>v.<br><br>${h(j.defendant||j.recipient_name)}<br><i>Defendant.</i></td><td style="border:0" class="r">Case No. <b>${h(j.case_number||'')}</b><br>Ref: ${h(j.ref_number||'')}<br>Job: ${h(j.number)}</td></tr></table>
+ <h1 style="margin-top:20px">AFFIDAVIT OF SERVICE</h1>
+ <p>I, <b>${h(sName(sv.server_id||j.server_id))}</b>, being first duly sworn, state that I am an adult over the age of 18, not a party to this action, and that on <b>${fmtDate(sv.attempt_date)}</b> at <b>${h((sv.attempt_time||'').slice(0,5))}</b>, at <b>${h(sv.address||(j.addresses||[])[0]||'')}</b>, I served the following documents: <b>${h((j.documents||[]).join(', ')||'—')}</b> upon <b>${h(j.recipient_name)}</b> by <b>${h((sv.outcome||'').toLowerCase())}</b>${sv.served_to?`, delivering them to <b>${h(sv.served_to)}</b>${sv.relationship?`, ${h(sv.relationship)}`:''}`:''}.</p>
+ ${[sv.sex,sv.age,sv.race,sv.height,sv.weight,sv.hair].some(Boolean)?`<p>Description of person served: ${h([sv.sex,sv.age&&('approx. age '+sv.age),sv.race,sv.height,sv.weight,sv.hair&&(sv.hair+' hair')].filter(Boolean).join(', '))}.</p>`:''}
+ ${a.length>1?`<p><b>Attempt history:</b></p><table>${a.map(x=>`<tr><td>${fmtDate(x.attempt_date)} ${h((x.attempt_time||'').slice(0,5))}</td><td>${h(x.address||'')}</td><td>${h(x.outcome)}</td></tr>`).join('')}</table>`:''}
+ ${sv.lat?`<p class="small">GPS: ${(+sv.lat).toFixed(5)}, ${(+sv.lng).toFixed(5)}</p>`:''}
+ <div class="sig"><div>Process Server signature</div><div>Date</div></div>
+ <p style="margin-top:30px">Subscribed and sworn to before me on ____________________.</p>
+ <div class="sig"><div>Notary Public, State of ${h(j.state||C.state||'')}<br>My commission expires: __________</div></div>
+ <p style="margin-top:30px;font-size:12px">${h(C.name||'')} · ${h(C.address||'')} · ${h(C.phone||'')}</p>`);
+}
+
+/* ---------- Court Cases ---------- */
+function pCases(){
+ const g={}; S.jobs.forEach(j=>{ const k=j.case_number||'(no case number)'; (g[k]=g[k]||[]).push(j); });
+ const keys=Object.keys(g).sort();
+ $('#page').innerHTML=`<h1>Court Cases</h1><p class="sub">${keys.length} cases across ${S.jobs.length} jobs</p>
+ <div class="bar"><input id="cq" placeholder="Filter cases…" style="min-width:260px"></div>
+ <table class="list" id="ct"><thead><tr><th>Case #</th><th>Court</th><th>Parties</th><th class="r">Jobs</th><th>Status</th><th>Next court date</th></tr></thead><tbody>
+ ${keys.map(k=>{ const js=g[k], j=js[0], T=ymd(new Date()), cd=js.map(x=>x.court_date).filter(d=>d&&d>=T).sort()[0];
+  const served=js.filter(x=>x.status==='Served').length;
+  return `<tr class="click" data-s="${h((k+' '+j.court+' '+j.plaintiff+' '+j.defendant).toLowerCase())}" onclick="App.caseJobs('${h(k).replace(/'/g,'')}')"><td><b>${h(k)}</b></td><td>${h(j.court||'')}<div class="small mut">${h([j.county,j.state].filter(Boolean).join(', '))}</div></td><td>${h(j.plaintiff||'')} <span class="mut">v.</span> ${h(js.map(x=>x.defendant||x.recipient_name).filter((v,i,a)=>a.indexOf(v)===i).join('; '))}</td><td class="r">${js.length}</td><td>${served}/${js.length} served</td><td>${cd?fmtDate(cd):'—'}</td></tr>`;}).join('')}
+ </tbody></table>`;
+ $('#cq').oninput=e=>{ const q=e.target.value.toLowerCase(); document.querySelectorAll('#ct tbody tr').forEach(r=>r.style.display=r.dataset.s.includes(q)?'':'none'); };
+}
+function caseJobs(k){ S.filter={q:k==='(no case number)'?'':k,status:'all',client:''}; location.hash='jobs'; }
+
+/* ---------- Companies ---------- */
+function pCompanies(){
+ $('#page').innerHTML=`<h1>Companies</h1><p class="sub">Clients who send you work</p>
+ <div class="bar"><span class="grow"></span><button class="btn pri" onclick="App.editClient()">+ New Company</button></div>
+ ${S.clients.length?`<table class="list"><thead><tr><th>Name</th><th class="hide-sm">Type</th><th class="hide-sm">Contact</th><th class="r">Open jobs</th><th class="r">Total jobs</th><th class="r">Balance</th></tr></thead><tbody>
+ ${S.clients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>{ const js=S.jobs.filter(j=>j.client_id===c.id), bal=S.invoices.filter(i=>i.client_id===c.id&&i.status==='Sent').reduce((s,i)=>s+invTotal(i),0);
+  return `<tr class="click" onclick="App.editClient('${c.id}')"><td><b>${h(c.name)}</b><div class="small mut">${h(c.address||'')}</div></td><td class="hide-sm">${h(c.type||'')}</td><td class="hide-sm">${h(c.phone||'')}<div class="small mut">${h(c.email||'')}</div></td><td class="r">${js.filter(j=>ACTIVE(j.status)).length}</td><td class="r">${js.length}</td><td class="r">${bal?money(bal):'—'}</td></tr>`;}).join('')}
+ </tbody></table>`:'<div class="empty">No companies yet.</div>'}`;
+}
+function editClient(id){
+ const c=id?S.clients.find(x=>x.id===id):{type:'Law firm',terms:S.company.terms||30};
+ modal(id?'Edit Company':'New Company',`<div class="form" id="cf">
+  <div class="full"><label>Name *</label><input name="name" value="${h(c.name)}"></div>
+  <div><label>Type</label><select name="type">${['Law firm','Property manager','Collections','Government','Individual','Process server / agency','Other'].map(s=>opt(s,s,c.type)).join('')}</select></div>
+  <div><label>Phone</label><input name="phone" value="${h(c.phone)}"></div>
+  <div><label>Email (billing)</label><input name="email" value="${h(c.email)}"></div>
+  <div><label>Default fee per job ($)</label><input type="number" step="0.01" name="default_fee" value="${h(c.default_fee)}"></div>
+  <div class="full"><label>Address</label><input name="address" value="${h(c.address)}"></div>
+  <div><label>Payment terms (days)</label><input type="number" name="terms" value="${h(c.terms)}"></div>
+  <div class="full"><label>Notes</label><textarea name="notes">${h(c.notes)}</textarea></div></div>`,
+  `${id?`<button class="btn danger" onclick="App.delClient('${id}')">Delete</button><span style="flex:1"></span>`:''}<button class="btn" onclick="App.close()">Cancel</button><button class="btn pri" onclick="App.saveClient('${id||''}')">Save</button>`);
+}
+async function saveClient(id){ const d=formData('#cf'); if(!d.name) return alert('Name is required.'); ['default_fee','terms'].forEach(k=>d[k]=d[k]==null?null:Number(d[k]));
+ if(await act(()=>id?DB.update('clients',id,d):DB.insert('clients',d),'Company saved')) closeModal(); }
+async function delClient(id){ if(S.jobs.some(j=>j.client_id===id)) return alert('This company has jobs; reassign or delete them first.'); if(confirm('Delete company?')&&await act(()=>DB.remove('clients',id),'Deleted')) closeModal(); }
+
+/* ---------- Invoices ---------- */
+function pInvoices(){
+ const tab=S.invTab, list=S.invoices.filter(i=>tab==='all'||i.status===tab).sort((a,b)=>(b.invoice_date||'').localeCompare(a.invoice_date||''));
+ const unbilled=S.jobs.filter(j=>j.status==='Served'&&!j.invoice_id);
+ $('#page').innerHTML=`<h1>Invoices</h1><p class="sub">${unbilled.length} served jobs not yet invoiced (${money(unbilled.reduce((s,j)=>s+(+j.fee||0),0))})</p>
+ <div class="tabs">${['all','Draft','Sent','Paid'].map(t=>`<a class="${t===tab?'on':''}" onclick="App.invTab('${t}')">${t==='all'?'All':t}</a>`).join('')}</div>
+ <div class="bar"><span class="grow"></span><button class="btn pri" onclick="App.newInvoice()">+ New Invoice</button></div>
+ ${list.length?`<table class="list"><thead><tr><th>Invoice</th><th>Company</th><th>Date</th><th class="hide-sm">Due</th><th>Status</th><th class="r">Total</th><th></th></tr></thead><tbody>
+ ${list.map(i=>{ const late=i.status==='Sent'&&i.due_date&&i.due_date<ymd(new Date());
+  return `<tr><td><a onclick="App.viewInvoice('${i.id}')"><b>${h(i.number)}</b></a></td><td>${h(cName(i.client_id))}</td><td>${fmtDate(i.invoice_date)}</td><td class="hide-sm" style="${late?'color:var(--bad);font-weight:600':''}">${fmtDate(i.due_date)}</td><td>${badge(i.status)}</td><td class="r">${money(invTotal(i))}</td>
+  <td class="r">${i.status==='Draft'?`<button class="btn sm" onclick="App.setInv('${i.id}','Sent')">Mark sent</button>`:''}${i.status==='Sent'?`<button class="btn sm" onclick="App.setInv('${i.id}','Paid')">Mark paid</button>`:''} <button class="btn sm" onclick="App.printInvoice('${i.id}')">Print</button></td></tr>`;}).join('')}
+ </tbody></table>`:'<div class="empty">No invoices here.</div>'}`;
+}
+function newInvoice(){
+ const withJobs=S.clients.filter(c=>S.jobs.some(j=>j.client_id===c.id&&j.status==='Served'&&!j.invoice_id));
+ modal('New Invoice',`<div class="form" id="nf"><div class="full"><label>Company</label><select name="client_id" id="ncl">${opt('','— Select —')}${S.clients.map(c=>opt(c.id,c.name+(withJobs.includes(c)?' • has unbilled jobs':''))).join('')}</select></div>
+  <div><label>Invoice date</label><input type="date" name="invoice_date" value="${ymd(new Date())}"></div><div><label>Note</label><input name="note"></div>
+  <div class="full" id="njobs"></div>
+  <div class="full"><label>Extra line (optional)</label><div style="display:flex;gap:6px"><input id="xd" placeholder="Description (e.g. mileage)"><input id="xa" type="number" step="0.01" placeholder="$" style="max-width:110px"></div></div></div>`,
+  `<button class="btn" onclick="App.close()">Cancel</button><button class="btn pri" onclick="App.createInvoice()">Create draft</button>`);
+ $('#ncl').onchange=e=>{ const js=S.jobs.filter(j=>j.client_id===e.target.value&&j.status==='Served'&&!j.invoice_id);
+  $('#njobs').innerHTML=`<label>Served jobs to bill</label>${js.map(j=>`<div class="check" style="padding:3px 0"><input type="checkbox" class="nj" value="${j.id}" checked><span>Job ${h(j.number)} — ${h(j.recipient_name)} — ${money(j.fee)}</span></div>`).join('')||'<div class="mut small">No unbilled served jobs for this company.</div>'}`; };
+}
+async function createInvoice(){
+ const d=formData('#nf'); if(!d.client_id) return alert('Choose a company.');
+ const ids=[...document.querySelectorAll('.nj:checked')].map(x=>x.value), c=S.clients.find(x=>x.id===d.client_id);
+ const lines=ids.map(id=>{ const j=S.jobs.find(x=>x.id===id); return {description:`Service of process — ${j.recipient_name} (Job ${j.number}${j.case_number?', Case '+j.case_number:''})`,qty:1,rate:Number(j.fee)||0,job_id:id}; });
+ const xd=$('#xd').value.trim(), xa=Number($('#xa').value); if(xd&&xa) lines.push({description:xd,qty:1,rate:xa});
+ if(!lines.length) return alert('Add at least one job or line.');
+ const terms=c.terms??S.company.terms??30;
+ const ok=await act(async()=>{ const inv=await DB.insert('invoices',{client_id:d.client_id,invoice_date:d.invoice_date,due_date:addDays(d.invoice_date,terms),note:d.note,lines,status:'Draft'}); for(const id of ids) await DB.update('jobs',id,{invoice_id:inv.id}); },'Draft invoice created');
+ if(ok) closeModal();
+}
+async function setInv(id,status){ const p={status}; if(status==='Sent') p.sent_date=ymd(new Date()); if(status==='Paid') p.paid_date=ymd(new Date()); await act(()=>DB.update('invoices',id,p),'Invoice marked '+status.toLowerCase()); closeModal(); }
+function viewInvoice(id){
+ const i=S.invoices.find(x=>x.id===id);
+ modal(`Invoice ${h(i.number)}`,`<p>${badge(i.status)} &nbsp; ${h(cName(i.client_id))} · ${fmtDate(i.invoice_date)} · due ${fmtDate(i.due_date)}</p>
+  <table class="list"><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${(i.lines||[]).map(l=>`<tr><td>${h(l.description)}</td><td class="r">${l.qty??1}</td><td class="r">${money(l.rate??l.amount)}</td><td class="r">${money(lineAmt(l))}</td></tr>`).join('')}
+  <tr><td colspan="3" class="r"><b>Total</b></td><td class="r"><b>${money(invTotal(i))}</b></td></tr></tbody></table>${i.note?`<p class="mut">${h(i.note)}</p>`:''}`,
+  `${i.status==='Draft'?`<button class="btn danger" onclick="App.delInvoice('${id}')">Delete draft</button>`:''}<span style="flex:1"></span>${i.status!=='Paid'?`<button class="btn" onclick="App.setInv('${id}','${i.status==='Draft'?'Sent':'Paid'}')">Mark ${i.status==='Draft'?'sent':'paid'}</button>`:''}<button class="btn" onclick="App.printInvoice('${id}')">Print</button><button class="btn pri" onclick="App.close()">Done</button>`);
+}
+async function delInvoice(id){ if(!confirm('Delete this draft? Its jobs become unbilled again.')) return;
+ await act(async()=>{ for(const j of S.jobs.filter(j=>j.invoice_id===id)) await DB.update('jobs',j.id,{invoice_id:null}); await DB.remove('invoices',id); },'Draft deleted'); closeModal(); }
+function printInvoice(id){
+ const i=S.invoices.find(x=>x.id===id), c=S.clients.find(x=>x.id===i.client_id)||{}, C=S.company;
+ printDoc(i.number,`<div style="display:flex;justify-content:space-between"><div><b style="font-size:18px">${h(C.name||'')}</b><br>${h(C.address||'')}<br>${h(C.phone||'')} · ${h(C.email||'')}</div><div class="r"><b style="font-size:24px">INVOICE</b><br>${h(i.number)}<br>Date: ${fmtDate(i.invoice_date)}<br>Due: ${fmtDate(i.due_date)}</div></div>
+ <p style="margin-top:24px"><b>Bill to:</b><br>${h(c.name||'')}<br>${h(c.address||'')}<br>${h(c.email||'')}</p>
+ <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${(i.lines||[]).map(l=>`<tr><td>${h(l.description)}</td><td class="r">${l.qty??1}</td><td class="r">${money(l.rate??l.amount)}</td><td class="r">${money(lineAmt(l))}</td></tr>`).join('')}
+ <tr><td colspan="3" class="r"><b>Total due</b></td><td class="r"><b>${money(invTotal(i))}</b></td></tr></tbody></table>
+ ${i.note?`<p>${h(i.note)}</p>`:''}${C.pay_instructions?`<p><b>Payment:</b> ${h(C.pay_instructions)}</p>`:''}<p style="margin-top:30px;text-align:center">Thank you for your business.</p>`);
+}
+
+/* ---------- Server Pay ---------- */
+function pPay(){
+ const tab=S.payTab, served=S.jobs.filter(j=>j.status==='Served'||j.status==='Non-Service');
+ const rows=served.filter(j=>tab==='unpaid'?!j.server_paid:j.server_paid);
+ const by={}; rows.forEach(j=>{ const k=j.server_id||'none'; (by[k]=by[k]||[]).push(j); });
+ $('#page').innerHTML=`<h1>Server Pay</h1><p class="sub">Owed: <b>${money(served.filter(j=>!j.server_paid).reduce((s,j)=>s+(+j.server_pay||0),0))}</b></p>
+ <div class="tabs">${[['unpaid','Unpaid'],['paid','Paid'],['servers','Servers']].map(t=>`<a class="${t[0]===tab?'on':''}" onclick="App.payTab('${t[0]}')">${t[1]}</a>`).join('')}</div>
+ ${tab==='servers'?serversTable():(Object.keys(by).length?Object.entries(by).map(([sid,js])=>`<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">${h(sid==='none'?'Unassigned':sName(sid))}</h2><div><b>${money(js.reduce((s,j)=>s+(+j.server_pay||0),0))}</b> · ${js.length} jobs ${tab==='unpaid'?`<button class="btn sm pri" onclick="App.paySrv('${sid}')">Mark all paid</button>`:''}</div></div>
+  <table class="list"><tbody>${js.map(j=>`<tr><td>Job ${h(j.number)}</td><td>${h(j.recipient_name)}</td><td>${badge(j.status)}</td><td>${fmtDate(j.served_date)}</td><td class="r">${money(j.server_pay)}</td><td class="r">${tab==='unpaid'?`<button class="btn sm" onclick="App.payJob('${j.id}',true)">Paid</button>`:`<span class="small mut">${fmtDate(j.server_paid_date)}</span> <a class="small" onclick="App.payJob('${j.id}',false)">undo</a>`}</td></tr>`).join('')}</tbody></table></div>`).join(''):'<div class="empty">Nothing here.</div>')}`;
+}
+function serversTable(){
+ return `<div class="bar"><span class="grow"></span><button class="btn pri" onclick="App.editServer()">+ Add Server</button></div>
+ ${S.servers.length?`<table class="list"><thead><tr><th>Name</th><th>Phone / Email</th><th class="hide-sm">Area</th><th class="r">Rate</th><th class="r">Active jobs</th><th>Status</th></tr></thead><tbody>
+ ${S.servers.map(s=>`<tr class="click" onclick="App.editServer('${s.id}')"><td><b>${h(s.name)}</b></td><td>${h(s.phone||'')}<div class="small mut">${h(s.email||'')}</div></td><td class="hide-sm">${h(s.area||'')}</td><td class="r">${s.pay_rate!=null?money(s.pay_rate):'—'}</td><td class="r">${S.jobs.filter(j=>j.server_id===s.id&&ACTIVE(j.status)).length}</td><td>${s.active?badge('Active'):badge('Inactive')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No servers yet.</div>'}`;
+}
+function editServer(id){
+ const s=id?S.servers.find(x=>x.id===id):{active:true};
+ modal(id?'Edit Server':'Add Server',`<div class="form" id="sf"><div class="full"><label>Name *</label><input name="name" value="${h(s.name)}"></div>
+  <div><label>Phone</label><input name="phone" value="${h(s.phone)}"></div><div><label>Email</label><input name="email" value="${h(s.email)}"></div>
+  <div><label>Coverage area</label><input name="area" value="${h(s.area)}"></div><div><label>Default pay per job ($)</label><input type="number" step="0.01" name="pay_rate" value="${h(s.pay_rate)}"></div>
+  <div><label>License #</label><input name="license" value="${h(s.license)}"></div><div><label>License expires</label><input type="date" name="license_exp" value="${h(s.license_exp)}"></div>
+  <div class="full check"><input type="checkbox" name="active" id="sact" ${s.active?'checked':''}><label for="sact" style="margin:0">Active</label></div>
+  <div class="full"><label>Notes</label><textarea name="notes">${h(s.notes)}</textarea></div></div>`,
+  `<button class="btn" onclick="App.close()">Cancel</button><button class="btn pri" onclick="App.saveServer('${id||''}')">Save</button>`);
+}
+async function saveServer(id){ const d=formData('#sf'); if(!d.name) return alert('Name is required.'); d.pay_rate=d.pay_rate==null?null:Number(d.pay_rate);
+ if(await act(()=>id?DB.update('servers',id,d):DB.insert('servers',d),'Server saved')) closeModal(); }
+async function payJob(id,paid){ await act(()=>DB.update('jobs',id,{server_paid:paid,server_paid_date:paid?ymd(new Date()):null}),paid?'Marked paid':'Undone'); }
+async function paySrv(sid){ const js=S.jobs.filter(j=>(j.server_id||'none')===sid&&(j.status==='Served'||j.status==='Non-Service')&&!j.server_paid);
+ if(!confirm(`Mark ${js.length} jobs paid (${money(js.reduce((s,j)=>s+(+j.server_pay||0),0))})?`)) return;
+ await act(async()=>{ for(const j of js) await DB.update('jobs',j.id,{server_paid:true,server_paid_date:ymd(new Date())}); },'Marked paid'); }
+
+/* ---------- My Account ---------- */
+function pAccount(){
+ const C=S.company, owner=S.profile.role==='owner', staff=isStaff();
+ $('#page').innerHTML=`<h1>My Account</h1><p class="sub">${h(S.profile.email||'')} · ${h(S.profile.role)} · ${DB.mode==='live'?'connected to Supabase':'demo mode'}</p>
+ ${staff?`<div class="card" style="max-width:820px;margin-bottom:18px"><h2>Company settings</h2><div class="form" id="cof">
+  <div class="full"><label>Company name</label><input name="name" value="${h(C.name)}"></div>
+  <div class="full"><label>Address</label><input name="address" value="${h(C.address)}"></div>
+  <div><label>Phone</label><input name="phone" value="${h(C.phone)}"></div><div><label>Email</label><input name="email" value="${h(C.email)}"></div>
+  <div><label>Home state</label><input name="state" value="${h(C.state)}"></div><div><label>Home county</label><input name="county" value="${h(C.county)}"></div>
+  <div><label>Default terms (days)</label><input type="number" name="terms" value="${h(C.terms)}"></div><div><label>Invoice prefix</label><input name="inv_prefix" value="${h(C.inv_prefix)}"></div>
+  <div class="full"><label>Payment instructions (printed on invoices)</label><textarea name="pay_instructions">${h(C.pay_instructions)}</textarea></div></div>
+  <p><button class="btn pri" onclick="App.saveCompany()">Save settings</button></p></div>`:''}
+ ${owner?`<div class="card" style="max-width:820px;margin-bottom:18px"><h2>Users</h2><p class="mut small">Anyone can create an account from the sign-in page. New accounts start as <b>pending</b> — give them a role here. Link servers and clients so they see only their own jobs.</p>
+  <table class="list"><thead><tr><th>User</th><th>Role</th><th>Linked to</th><th></th></tr></thead><tbody>
+  ${S.profiles.map(p=>`<tr><td>${h(p.full_name||'')}<div class="small mut">${h(p.email||'')}</div></td>
+   <td><select id="r_${p.id}" ${p.id===S.profile.id?'disabled':''}>${['pending','owner','staff','server','client'].map(r=>opt(r,r,p.role)).join('')}</select></td>
+   <td><select id="l_${p.id}">${opt('','—')}<optgroup label="Server">${S.servers.map(s=>opt('s:'+s.id,s.name,p.server_id?'s:'+p.server_id:'')).join('')}</optgroup><optgroup label="Client">${S.clients.map(c=>opt('c:'+c.id,c.name,p.client_id?'c:'+p.client_id:'')).join('')}</optgroup></select></td>
+   <td>${p.id!==S.profile.id?`<button class="btn sm" onclick="App.saveUser('${p.id}')">Save</button>`:'<span class="small mut">you</span>'}</td></tr>`).join('')}
+  </tbody></table></div>`:''}
+ <div class="card" style="max-width:820px"><h2>Password</h2>${DB.mode==='live'?`<div class="form"><div><input type="password" id="np" placeholder="New password (8+ characters)"></div><div><button class="btn" onclick="App.changePw()">Change password</button></div></div>`:'<p class="mut">Not available in demo mode.</p>'}</div>`;
+}
+async function saveCompany(){ const d=formData('#cof'); d.terms=Number(d.terms)||30; d.updated_at=new Date().toISOString(); await act(()=>DB.update('company',1,d),'Settings saved'); }
+async function saveUser(pid){ const role=$('#r_'+pid).value, link=$('#l_'+pid).value; const p={role,server_id:null,client_id:null};
+ if(link.startsWith('s:')) p.server_id=link.slice(2); if(link.startsWith('c:')) p.client_id=link.slice(2);
+ if(role==='server'&&!p.server_id) return alert('Link this user to a server record (Server Pay → Servers).');
+ if(role==='client'&&!p.client_id) return alert('Link this user to a company.');
+ await act(()=>DB.update('profiles',pid,p),'User updated'); }
+async function changePw(){ const pw=$('#np').value; if(pw.length<8) return alert('Use at least 8 characters.'); const {error}=await sb.auth.updateUser({password:pw}); if(error) return alert(error.message); try{await sb.rpc('password_changed');}catch(e){} toast('Password changed'); $('#np').value=''; }
+
+/* ---------- public API ---------- */
+window.App = {
+ close:closeModal, editJob, saveJob, delJob, openJob, logAttempt, saveAttempt, delAttempt, upload, download, affidavit, caseJobs,
+ editClient, saveClient, delClient, newInvoice, createInvoice, setInv, viewInvoice, delInvoice, printInvoice,
+ editServer, saveServer, payJob, paySrv, saveCompany, saveUser, changePw,
+ invTab(t){S.invTab=t;pInvoices();}, payTab(t){S.payTab=t;pPay();},
+ async demo(){ DB.mode='demo'; demo=seedDemo(); S.profile=demo.profiles[0]; await loadAll(); location.hash='overview'; route(); },
+ async signIn(){ if(!sb) return renderLogin('Supabase not available.'); const d=formData('#lf'); const {data,error}=await sb.auth.signInWithPassword({email:d.email||'',password:d.password||''}); if(error) return renderLogin(error.message); enterLive(data.user); },
+ async signUp(){ if(!sb) return renderLogin('Supabase not available.'); const nm=$('#nm'); if(nm.style.display==='none'){ nm.style.display='block'; toast('Enter your name, email and a password, then click “Create an account” again.'); return; }
+  const d=formData('#lf'); if(!d.email||!d.password||d.password.length<8) return alert('Enter an email and a password of 8+ characters.');
+  const {data,error}=await sb.auth.signUp({email:d.email,password:d.password,options:{data:{full_name:d.full_name||''},emailRedirectTo:location.href.split('#')[0]}});
+  if(error) return renderLogin(error.message); if(data.session) return enterLive(data.user); renderLogin(''); toast('Check your email to confirm your account, then sign in.'); },
+ async reset(){ if(!sb) return; const e=formData('#lf').email; if(!e) return alert('Type your email first.'); const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split('#')[0]}); alert(error?error.message:'Password reset email sent.'); },
+ async signOut(){ if(DB.mode==='live') await sb.auth.signOut(); S.profile=null; location.hash=''; renderLogin(); }
+};
+boot();
+</script>
+</body>
+</html>
